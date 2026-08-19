@@ -126,27 +126,58 @@ literals the frontend uses to model `JobState`.
 
 ## Current status
 
-Implemented and verified end to end (create a job through the API → row
-persisted → outbox row in the same transaction → Hangfire dispatches it):
+Everything below was verified end to end against a running stack, not just
+compiled:
 
-- Domain layer with the full `Job` state machine, 15 unit tests
-- CQRS application layer with FluentValidation
+**Backend**
+
+- Domain layer with the full `Job` state machine and its invariants
+- CQRS application layer (create, schedule, start, complete, search) with
+  FluentValidation wired through a MediatR pipeline behavior
 - EF Core with owned types, snake_case, schema per module, migrations
-- Transactional outbox + Hangfire recurring dispatch
+- Transactional outbox written by a `SaveChanges` interceptor, dispatched by a
+  recurring Hangfire job
 - Billing module consuming the public contract with two idempotency barriers
-- PostgreSQL schema, GIN full-text, cursor pagination (see `db/`)
-- Architecture diagram and design principles (see `docs/`)
 
-Not implemented:
+**Frontend**
 
-- **Frontend.** Scaffolded with the FSD folder structure, but the TypeScript
-  utilities and the `/jobs` route are not built yet.
-- **`ScheduleJobCommand` / `StartJobCommand`.** Without them a job cannot reach
-  `InProgress` through the API, so the Billing path is exercised only by the
-  domain event, not end to end from HTTP.
-- **Authentication.** `organization_id` currently arrives as a request parameter.
-  In a real system it would come from the authenticated principal — see below.
-- Handler tests with Moq and architecture tests with NetArchTest.
+- `/jobs` route as a Server Component with `server-only`, `<Suspense>`,
+  `loading.tsx`, `error.tsx` and `not-found.tsx`
+- FSD view with three verb slices (`create-job`, `filter-jobs`, `complete-job`),
+  barrel exports and no cross-slice imports
+- Zustand store created **per request**, with derived state through selectors and
+  optimistic updates with rollback
+- TypeScript utilities: `DeepReadonly`, `PathKeys`, typed event emitter,
+  `QueryBuilder` and the `JobState` machine
+
+**Tests — 129 total**
+
+| Suite | Count |
+|---|---|
+| Domain (xUnit + FluentAssertions) | 15 |
+| Handler with Moq | 8 |
+| Architecture (NetArchTest) | 13 |
+| Frontend unit + type-level (Vitest) | 90 |
+| E2E (Playwright) | 3 |
+
+### Verified behaviour
+
+The full lifecycle through the API — create, schedule, start, complete — leaves
+the job `Completed`, writes the outbox row in the same transaction and produces
+an invoice in `billing.invoices`.
+
+Idempotency was verified by forcing a redelivery: setting `processed_on_utc` back
+to NULL made Hangfire dispatch the same `JobCompletedIntegrationEvent` again, and
+the invoice count stayed at 1.
+
+### Not implemented
+
+- **Authentication.** `organization_id` arrives as a request parameter. Any
+  caller can currently read any tenant's data — see below.
+- **Scheduling and starting from the UI.** Both commands exist and are exposed
+  over HTTP, but the table only offers the *Complete* action; the E2E test drives
+  those two steps through the API.
+- **Real SendGrid integration.** `IEmailService` logs instead of sending.
 
 ## What I would improve with more time
 

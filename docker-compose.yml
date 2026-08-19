@@ -16,23 +16,31 @@ services:
       timeout: 3s
       retries: 10
 
-  # Habilitar en F8 cuando existan los Dockerfiles (requisito de entrega: full stack en compose)
-  # backend:
-  #   build: ./backend
-  #   ports: ["5000:8080"]
-  #   environment:
-  #     ConnectionStrings__Database: "Host=postgres;Database=jobtracker;Username=jobtracker;Password=jobtracker"
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #
-  # frontend:
-  #   build: ./frontend
-  #   ports: ["3000:3000"]
-  #   environment:
-  #     API_BASE_URL: "http://backend:8080"
-  #   depends_on:
-  #     - backend
+  backend:
+    build:
+      context: ./backend
+    container_name: jobtracker-api
+    environment:
+      ConnectionStrings__Database: "Host=postgres;Port=5432;Database=jobtracker;Username=jobtracker;Password=jobtracker"
+      RunMigrationsOnStartup: "true"
+      ASPNETCORE_ENVIRONMENT: Development
+    ports:
+      - "5080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: jobtracker-web
+    environment:
+      API_BASE_URL: "http://backend:8080"
+      HOSTNAME: "0.0.0.0"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
 
 volumes:
   pgdata:

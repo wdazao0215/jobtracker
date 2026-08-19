@@ -15,4 +15,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="JobTracker.Modules.Jobs.Application.UnitTests" />
+  </ItemGroup>
+
 </Project>

@@ -5,7 +5,10 @@ using JobTracker.Api;
 using JobTracker.Modules.Billing;
 using JobTracker.Modules.Jobs.Application;
 using JobTracker.Modules.Jobs.Infrastructure;
+using JobTracker.Modules.Jobs.Infrastructure.Database;
 using JobTracker.Modules.Jobs.Presentation;
+using JobTracker.Modules.Billing.Database;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +36,14 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+if (builder.Configuration.GetValue<bool>("RunMigrationsOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+
+    await scope.ServiceProvider.GetRequiredService<JobsDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<BillingDbContext>().Database.MigrateAsync();
+}
 
 app.UseExceptionHandler();
 

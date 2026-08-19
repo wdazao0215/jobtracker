@@ -1,6 +1,8 @@
 using JobTracker.Modules.Jobs.Application.Jobs.Complete;
 using JobTracker.Modules.Jobs.Application.Jobs.Create;
+using JobTracker.Modules.Jobs.Application.Jobs.Schedule;
 using JobTracker.Modules.Jobs.Application.Jobs.Search;
+using JobTracker.Modules.Jobs.Application.Jobs.Start;
 using JobTracker.Modules.Jobs.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
@@ -24,6 +26,38 @@ public static class JobEndpoints
                 : result.ToProblemDetails();
         })
         .WithName("CreateJob");
+
+        jobs.MapPost("/{jobId:guid}/schedule", async (
+            Guid jobId,
+            ScheduleJobRequest request,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var command = new ScheduleJobCommand(
+                jobId,
+                request.ScheduledDate,
+                request.AssigneeId);
+
+            var result = await sender.Send(command, cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : result.ToProblemDetails();
+        })
+        .WithName("ScheduleJob");
+
+        jobs.MapPost("/{jobId:guid}/start", async (
+            Guid jobId,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new StartJobCommand(jobId), cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : result.ToProblemDetails();
+        })
+        .WithName("StartJob");
 
         jobs.MapPost("/{jobId:guid}/complete", async (Guid jobId, ISender sender, CancellationToken cancellationToken) =>
         {
@@ -68,3 +102,5 @@ public static class JobEndpoints
         return app;
     }
 }
+
+public sealed record ScheduleJobRequest(DateTime ScheduledDate, Guid AssigneeId);

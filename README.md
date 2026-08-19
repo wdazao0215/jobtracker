@@ -1,38 +1,187 @@
 # JobTracker
 
-Multi-tenant job management system for a roofing company — technical assessment (Senior Fullstack).
+Multi-tenant job management system for a roofing company — Senior Fullstack
+technical assessment.
 
-**Stack:** Next.js 15 (App Router, TypeScript strict) · .NET 9 (Modular Monolith, DDD/CQRS) · PostgreSQL 16 · Hangfire (outbox processing)
+**Stack:** .NET 9 (Modular Monolith, DDD/CQRS) · PostgreSQL 16 · Hangfire ·
+Next.js 15 (App Router, TypeScript strict)
 
-## Setup
+## Quick start
 
 ```bash
 # 1. Infrastructure
-docker compose up -d          # PostgreSQL on :5432
+docker compose up -d                    # PostgreSQL on :5432
 
-# 2. Backend
-dotnet run --project backend/src/JobTracker.Api
+# 2. Database schema
+cd backend
+dotnet tool restore                     # installs dotnet-ef locally
+dotnet ef database update --context JobsDbContext \
+  --project src/Modules/Jobs/JobTracker.Modules.Jobs.Infrastructure \
+  --startup-project src/JobTracker.Api
+dotnet ef database update --context BillingDbContext \
+  --project src/Modules/Billing/JobTracker.Modules.Billing \
+  --startup-project src/JobTracker.Api
 
-# 3. Frontend
-cd frontend && npm install && npm run dev   # http://localhost:3000
+# 3. API
+dotnet run --project src/JobTracker.Api --urls http://localhost:5080
 ```
 
-## Tests
+Verify it is up:
 
 ```bash
-dotnet test backend/JobTracker.sln          # xUnit + NetArchTest
-cd frontend && npm run test                 # Vitest (unit + type tests)
-cd frontend && npm run test:e2e             # Playwright
+curl "http://localhost:5080/api/jobs?organizationId=00000000-0000-0000-0000-000000000001"
+```
+
+The Hangfire dashboard is at `/hangfire` in Development.
+
+### Tests
+
+```bash
+cd backend && dotnet test              # xUnit + FluentAssertions
 ```
 
 ## Project structure
 
 ```
-backend/    .NET 9 modular monolith — Jobs module (Domain/Application/Infrastructure/IntegrationEvents) + Billing
-frontend/   Next.js 15 — FSD + Atomic Design under src/presentation/views/
-db/         SQL schema, indexes and optimized queries
-docs/       Architecture diagram, design principles analysis, execution plan
+backend/
+├── src/
+│   ├── JobTracker.Api/                     composition root, endpoints wiring
+│   ├── JobTracker.Common/                  shared kernel: Entity, AggregateRoot,
+│   │                                       ValueObject, Result, IUnitOfWork
+│   └── Modules/
+│       ├── Jobs/
+│       │   ├── ...Domain/                  Job aggregate, Address VO, domain events
+│       │   ├── ...Application/             CQRS handlers, validators, behaviors
+│       │   ├── ...Infrastructure/          EF Core, repositories, outbox, Hangfire
+│       │   ├── ...IntegrationEvents/       public contracts (Open Host Service)
+│       │   └── ...Presentation/            Minimal API endpoints
+│       └── Billing/                        invoice generation, notifications
+└── tests/
+db/                                         schema, optimized queries, analysis
+docs/                                       architecture diagram, design principles
+frontend/                                   Next.js (FSD + Atomic Design)
 ```
 
-<!-- TODO F8: Architectural decisions & trade-offs -->
-<!-- TODO F8: What I would improve given more time -->
+## Architectural decisions
+
+### `Result<T>` instead of exceptions for business flow
+
+Every domain method and every handler returns `Result` / `Result<T>`. The
+`ICommandHandler` abstraction enforces it at the type level — it is not possible
+to write a handler that returns something else.
+
+Exceptions remain for two cases only: programmer errors (constructing a `Result`
+in an impossible state) and malformed input at the edge. The latter is a
+deliberate trade-off: `ValidationPipelineBehavior` throws `ValidationException`,
+which `ValidationExceptionHandler` turns into a `400` with `ProblemDetails`.
+Business rules never travel as exceptions.
+
+### Split read and write repositories
+
+The brief lists `SearchAsync` on the domain repository, but also asks for
+read-optimized queries with projections. Those pull in opposite directions: a
+domain repository returns aggregates, and materializing full aggregates to render
+a table is the opposite of read-optimized.
+
+So the two paths were separated:
+
+- `IJobRepository` (Domain) — `GetByIdAsync`, `AddAsync`. Loads full aggregates
+  with their photos, because the write side needs invariants enforced.
+- `IJobReadRepository` (Application) — `SearchAsync`. Projects straight to
+  `JobResponse` in SQL with `AsNoTracking`, never materializing an aggregate.
+
+This satisfies both criteria instead of sacrificing one, and is what CQRS means
+in practice.
+
+### `TimeProvider` instead of a custom clock abstraction
+
+.NET 8 ships `TimeProvider` in the BCL, and `FakeTimeProvider` comes with it. The
+clock is passed to aggregate methods (not stored as state — an aggregate holds
+data, not services), which makes invariants like "cannot schedule in the past"
+deterministic to test.
+
+### Outbox written by an EF interceptor
+
+`InsertOutboxMessagesInterceptor` hooks `SavingChangesAsync` and writes outbox
+rows through **the same `DbContext` that is saving**. That is what puts the
+aggregate change and the event in one transaction. Using an injected repository
+there would open a second transaction and defeat the whole pattern.
+
+Events are serialized with `System.Text.Json` using `AssemblyQualifiedName` as
+the type discriminator, avoiding a Newtonsoft dependency and
+`TypeNameHandling.All`.
+
+### `tsvector` as a shadow property
+
+Full-text search needs a `tsvector` column, but `NpgsqlTsVector` is an
+infrastructure type that has no business inside the `Job` aggregate. It is mapped
+as an EF shadow property: the database and the query layer know about it, the
+domain does not.
+
+### Enums stored as text
+
+`status` is `varchar(20)` with a `CHECK`, not an integer. Readable in ad-hoc
+queries, stable against reordering the C# enum, and it matches the string
+literals the frontend uses to model `JobState`.
+
+## Current status
+
+Implemented and verified end to end (create a job through the API → row
+persisted → outbox row in the same transaction → Hangfire dispatches it):
+
+- Domain layer with the full `Job` state machine, 15 unit tests
+- CQRS application layer with FluentValidation
+- EF Core with owned types, snake_case, schema per module, migrations
+- Transactional outbox + Hangfire recurring dispatch
+- Billing module consuming the public contract with two idempotency barriers
+- PostgreSQL schema, GIN full-text, cursor pagination (see `db/`)
+- Architecture diagram and design principles (see `docs/`)
+
+Not implemented:
+
+- **Frontend.** Scaffolded with the FSD folder structure, but the TypeScript
+  utilities and the `/jobs` route are not built yet.
+- **`ScheduleJobCommand` / `StartJobCommand`.** Without them a job cannot reach
+  `InProgress` through the API, so the Billing path is exercised only by the
+  domain event, not end to end from HTTP.
+- **Authentication.** `organization_id` currently arrives as a request parameter.
+  In a real system it would come from the authenticated principal — see below.
+- Handler tests with Moq and architecture tests with NetArchTest.
+
+## What I would improve with more time
+
+**Authentication and tenant resolution.** Today `organization_id` is a query
+parameter, which means any caller can read any tenant's data. It should be a
+claim on the JWT, resolved by middleware into a scoped `ITenantContext`, with an
+EF global query filter as a second barrier so a forgotten `Where` clause cannot
+leak across tenants.
+
+**A real message broker.** Hangfire polling the outbox every 15 seconds is
+adequate here and satisfies at-least-once delivery, but it does not scale to
+multiple consumers or ordered processing. RabbitMQ or Azure Service Bus with the
+same outbox in front would be the next step — the outbox is precisely what makes
+that swap cheap.
+
+**Real SendGrid integration.** `IEmailService` has a logging implementation. The
+interface is the seam, so only the implementation changes.
+
+**Outbox observability.** A failed message keeps its error in a column but nobody
+is alerted. It needs a dead-letter threshold after N retries and a metric on
+pending-message age.
+
+**OpenTelemetry.** Distributed tracing across the HTTP request, the transaction
+and the background dispatch, so a completed job can be followed end to end
+through the async pipeline.
+
+**Concurrency control.** Two simultaneous `Complete` calls on the same job both
+load the aggregate and both pass the state check. The second `SaveChanges` should
+fail — a `xmin` concurrency token on `Job` would give optimistic locking.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/architecture-diagram.md](docs/architecture-diagram.md) | System, layers, async pipeline, database, cross-cutting concerns |
+| [docs/design-principles.md](docs/design-principles.md) | SOLID, GRASP, GoF patterns, DDD concepts — with file references |
+| [db/README.md](db/README.md) | Schema decisions, indexing strategy, measured query plans |
+| [db/normalization-analysis.md](db/normalization-analysis.md) | Denormalization vs integration events |

@@ -11,12 +11,19 @@ export const metadata = {
 };
 
 async function JobsListSection() {
-  const page = await getContainer().searchJobs.execute({
-    organizationId: DEFAULT_ORGANIZATION_ID,
-  });
+  const container = getContainer();
+
+  const [page, customers] = await Promise.all([
+    container.searchJobs.execute({ organizationId: DEFAULT_ORGANIZATION_ID }),
+    container.searchCustomers.execute(DEFAULT_ORGANIZATION_ID),
+  ]);
 
   return (
-    <JobsClient initialJobs={page.items} initialTotalCount={page.totalCount} />
+    <JobsClient
+      initialJobs={page.items}
+      initialTotalCount={page.totalCount}
+      customers={customers}
+    />
   );
 }
 

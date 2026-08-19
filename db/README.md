@@ -29,6 +29,11 @@ bounded contexts that communicate through integration events. A cross-module
 foreign key would couple them at the database level and block ever splitting
 them apart.
 
+**`jobs.jobs.customer_id` has no FK to `contacts.customers` either**, for the
+same reason. Jobs stores the identifier of a customer that belongs to the
+Contacts context; the UI resolves the name by querying Contacts directly. See
+`normalization-analysis.md` for when that choice should flip to denormalization.
+
 **`search_vector` is a `STORED` generated column.** Postgres maintains it on
 every INSERT/UPDATE, so it cannot drift out of sync with `title`/`description`
 and the application never has to refresh it. Weight `A` on the title makes a

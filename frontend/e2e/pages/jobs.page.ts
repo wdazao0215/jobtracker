@@ -58,9 +58,19 @@ export class JobsPage {
   }
 
   async fillNewJob(data: NewJobData): Promise<void> {
-    for (const [field, value] of Object.entries(data)) {
+    const { customerId, ...textFields } = data;
+
+    for (const [field, value] of Object.entries(textFields)) {
       await this.page.getByTestId(`create-job-${field}`).fill(value);
     }
+
+    await this.page.getByTestId('create-job-customerId').selectOption(customerId);
+  }
+
+  async firstCustomerId(): Promise<string> {
+    const options = this.page.getByTestId('create-job-customerId').locator('option');
+
+    return (await options.nth(1).getAttribute('value')) ?? '';
   }
 
   async submitNewJob(): Promise<void> {

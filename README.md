@@ -55,7 +55,8 @@ backend/
 │       │   ├── ...Infrastructure/          EF Core, repositories, outbox, Hangfire
 │       │   ├── ...IntegrationEvents/       public contracts (Open Host Service)
 │       │   └── ...Presentation/            Minimal API endpoints
-│       └── Billing/                        invoice generation, notifications
+│       ├── Billing/                        invoice generation, notifications
+│       └── Contacts/                       customer catalogue
 └── tests/
 db/                                         schema, optimized queries, analysis
 docs/                                       architecture diagram, design principles
@@ -138,6 +139,8 @@ compiled:
 - Transactional outbox written by a `SaveChanges` interceptor, dispatched by a
   recurring Hangfire job
 - Billing module consuming the public contract with two idempotency barriers
+- Contacts module with its own `contacts` schema, exposing the customer
+  catalogue over HTTP
 
 **Frontend**
 
@@ -145,6 +148,7 @@ compiled:
   `loading.tsx`, `error.tsx` and `not-found.tsx`
 - FSD view with three verb slices (`create-job`, `filter-jobs`, `complete-job`),
   barrel exports and no cross-slice imports
+- Customer picker fed from the Contacts module rather than a raw UUID input
 - Zustand store created **per request**, with derived state through selectors and
   optimistic updates with rollback
 - TypeScript utilities: `DeepReadonly`, `PathKeys`, typed event emitter,

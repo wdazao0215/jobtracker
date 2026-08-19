@@ -1,5 +1,6 @@
 'use client';
 
+import type { Customer } from '@/core/domain/customer.types';
 import type { Job } from '@/core/domain/job.types';
 import { CreateJobModal } from '../../features/create-job';
 import { FilterBar } from '../../features/filter-jobs';
@@ -12,20 +13,25 @@ import { JobsTable } from './jobs-table.component';
 interface JobsClientProps {
   initialJobs: Job[];
   initialTotalCount: number;
+  customers: Customer[];
 }
 
-export function JobsClient({ initialJobs, initialTotalCount }: JobsClientProps) {
+export function JobsClient({
+  initialJobs,
+  initialTotalCount,
+  customers,
+}: JobsClientProps) {
   return (
     <JobsStoreProvider
       initialJobs={initialJobs}
       initialTotalCount={initialTotalCount}
     >
-      <JobsView />
+      <JobsView customers={customers} />
     </JobsStoreProvider>
   );
 }
 
-function JobsView() {
+function JobsView({ customers }: { customers: Customer[] }) {
   const page = useJobsPage();
 
   return (
@@ -89,6 +95,7 @@ function JobsView() {
 
       <CreateJobModal
         isOpen={page.isCreateModalOpen}
+        customers={customers}
         values={page.createJob.values}
         errors={page.createJob.errors}
         isSubmitting={page.createJob.isSubmitting}

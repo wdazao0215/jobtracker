@@ -3,6 +3,8 @@ using Hangfire;
 using Hangfire.PostgreSql;
 using JobTracker.Api;
 using JobTracker.Modules.Billing;
+using JobTracker.Modules.Contacts;
+using JobTracker.Modules.Contacts.Database;
 using JobTracker.Modules.Jobs.Application;
 using JobTracker.Modules.Jobs.Infrastructure;
 using JobTracker.Modules.Jobs.Infrastructure.Database;
@@ -19,6 +21,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddJobsModule(connectionString);
 builder.Services.AddBillingModule(connectionString);
+builder.Services.AddContactsModule(connectionString);
 
 builder.Services.AddJobsApplication(
     typeof(JobsModuleExtensions).Assembly,
@@ -43,6 +46,7 @@ if (builder.Configuration.GetValue<bool>("RunMigrationsOnStartup"))
 
     await scope.ServiceProvider.GetRequiredService<JobsDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<BillingDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<ContactsDbContext>().Database.MigrateAsync();
 }
 
 app.UseExceptionHandler();
@@ -54,6 +58,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapJobEndpoints();
+app.MapCustomerEndpoints();
 
 JobsOutboxExtensions.AddOutboxProcessing();
 

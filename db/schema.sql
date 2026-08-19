@@ -93,3 +93,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_invoices_idempotency_key
 
 CREATE INDEX IF NOT EXISTS ix_invoices_organization_id_customer_id
     ON billing.invoices (organization_id, customer_id);
+
+CREATE SCHEMA IF NOT EXISTS contacts;
+
+CREATE TABLE IF NOT EXISTS contacts.customers (
+    id               uuid                     NOT NULL,
+    organization_id  uuid                     NOT NULL,
+    name             character varying(200)   NOT NULL,
+    email            character varying(320)   NOT NULL,
+    phone            character varying(40)    NOT NULL,
+    city             character varying(100)   NOT NULL,
+
+    CONSTRAINT pk_customers PRIMARY KEY (id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_customers_organization_id_name
+    ON contacts.customers (organization_id, name);

@@ -41,6 +41,10 @@ flowchart TB
             MAIL["IEmailService"]
         end
 
+        subgraph CONT["Module: Contacts"]
+            CUST["Customer catalogue<br/><i>GET /api/customers</i>"]
+        end
+
         HF["Hangfire<br/><i>ProcessOutboxMessagesJob · ~15s</i>"]
     end
 
@@ -58,6 +62,9 @@ flowchart TB
     HF --> INF
     INF --> DB
     BILL --> DB
+    EP --> CUST
+    CONT --> DB
+    UC -- customer list --> CUST
 ```
 
 ## Backend layers and dependency direction
@@ -178,9 +185,10 @@ erDiagram
     }
 ```
 
-`jobs` and `billing` are separate schemas in the same database. There is
-deliberately **no foreign key between them**: they communicate through
-integration events, so neither owns the other's data.
+`jobs`, `billing` and `contacts` are separate schemas in the same database.
+There is deliberately **no foreign key between them**: modules communicate
+through integration events or through each other's public HTTP contracts, so no
+module owns another's data.
 
 ## Cross-cutting concerns
 

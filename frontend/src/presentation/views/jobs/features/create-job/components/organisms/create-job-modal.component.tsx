@@ -1,5 +1,6 @@
 'use client';
 
+import type { Customer } from '@/core/domain/customer.types';
 import type { CreateJobInput } from '@/core/domain/job.types';
 import type {
   CreateJobErrors,
@@ -8,6 +9,7 @@ import type {
 
 interface CreateJobModalProps {
   isOpen: boolean;
+  customers: Customer[];
   values: CreateJobInput;
   errors: CreateJobErrors;
   isSubmitting: boolean;
@@ -24,7 +26,6 @@ const TEXT_FIELDS: { field: CreateJobField; label: string }[] = [
   { field: 'city', label: 'City' },
   { field: 'state', label: 'State' },
   { field: 'zipCode', label: 'ZIP code' },
-  { field: 'customerId', label: 'Customer ID' },
 ];
 
 const NUMBER_FIELDS: { field: CreateJobField; label: string }[] = [
@@ -34,6 +35,7 @@ const NUMBER_FIELDS: { field: CreateJobField; label: string }[] = [
 
 export function CreateJobModal({
   isOpen,
+  customers,
   values,
   errors,
   isSubmitting,
@@ -83,6 +85,32 @@ export function CreateJobModal({
               ) : null}
             </label>
           ))}
+
+          <label className="flex flex-col gap-1 text-sm">
+            <span>Customer</span>
+            <select
+              value={values.customerId}
+              onChange={(event) => onFieldChange('customerId', event.target.value)}
+              aria-invalid={errors.customerId !== undefined}
+              className="rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800"
+              data-testid="create-job-customerId"
+            >
+              <option value="">Select a customer…</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name} · {customer.city} · {customer.email}
+                </option>
+              ))}
+            </select>
+            {errors.customerId !== undefined ? (
+              <span
+                className="text-xs text-red-600"
+                data-testid="create-job-customerId-error"
+              >
+                {errors.customerId}
+              </span>
+            ) : null}
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
             {NUMBER_FIELDS.map(({ field, label }) => (

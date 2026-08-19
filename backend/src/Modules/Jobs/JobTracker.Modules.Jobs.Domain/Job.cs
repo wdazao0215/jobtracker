@@ -9,15 +9,21 @@ public sealed class Job : AggregateRoot
     public Guid? AssigneeId { get; private set; }
     public Guid CustomerId { get; private set; }
     public JobStatus Status { get; private set; }
-    public Address Address { get; private set; }
-    public string Title { get; private set; }
-    public string Description { get; private set; }
+    public Address Address { get; private set; } = null!;
+    public string Title { get; private set; } = null!;
+    public string Description { get; private set; } = null!;
     public DateTime? ScheduledDate { get; private set; }
     public DateTime? StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+    public DateTime? UpdatedAt { get; private set; }
+
 
     private readonly List<JobPhoto> _photos = [];
     public IReadOnlyCollection<JobPhoto> Photos => _photos.AsReadOnly();
+    private Job()
+    {
+    }
     private Job(Guid organizationId, Guid? assigneeId, Guid customerId, Address address, string title, string description)
     {
         OrganizationId = organizationId;
@@ -27,6 +33,8 @@ public sealed class Job : AggregateRoot
         Address = address;
         Title = title;
         Description = description;
+        CreatedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public static Result<Job> Create(string title, string description, Address address, Guid customerId, Guid organizationId, TimeProvider clock)

@@ -143,14 +143,23 @@ test.describe('job details', () => {
     const tooltip = jobsPage.cancellationTooltip(title);
 
     await expect(tooltip).toBeVisible();
-    await expect(tooltip).toHaveAttribute('title', reason);
+    await expect(jobsPage.cancellationTooltipContent(title)).toHaveText(reason);
+
+    const content = jobsPage.cancellationTooltipContent(title);
+
+    await expect(
+      content.evaluate((element) => getComputedStyle(element).opacity),
+    ).resolves.toBe('0');
+
+    await tooltip.hover();
+
+    await expect
+      .poll(() => content.evaluate((element) => getComputedStyle(element).opacity))
+      .toBe('1');
 
     await jobsPage.reload();
     await jobsPage.search(title);
-    await expect(jobsPage.cancellationTooltip(title)).toHaveAttribute(
-      'title',
-      reason,
-    );
+    await expect(jobsPage.cancellationTooltipContent(title)).toHaveText(reason);
   });
 
   test('adds and lists photos', async ({ page }) => {

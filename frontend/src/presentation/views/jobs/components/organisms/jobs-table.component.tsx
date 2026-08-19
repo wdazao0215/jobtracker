@@ -2,6 +2,7 @@
 
 import type { Job } from '@/core/domain/job.types';
 import type { SortConfig, SortField } from '../../stores/jobs.store';
+import { InfoTooltip } from '../atoms/info-tooltip.component';
 
 interface JobsTableProps {
   jobs: Job[];
@@ -107,14 +108,11 @@ export function JobsTable({
                 <span className="inline-flex items-center gap-1">
                   <span data-testid="jobs-row-status">{job.status}</span>
                   {job.status === 'Cancelled' && job.cancellationReason !== null ? (
-                    <abbr
-                      title={job.cancellationReason}
-                      className="cursor-help text-neutral-400 no-underline"
-                      data-testid={`jobs-cancel-reason-${job.id}`}
-                      aria-label={`Cancellation reason: ${job.cancellationReason}`}
-                    >
-                      ⓘ
-                    </abbr>
+                    <InfoTooltip
+                      label={`Cancellation reason: ${job.cancellationReason}`}
+                      content={job.cancellationReason}
+                      testId={`jobs-cancel-reason-${job.id}`}
+                    />
                   ) : null}
                 </span>
               </td>

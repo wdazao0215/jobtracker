@@ -87,7 +87,13 @@ export class JobsPage {
   }
 
   cancellationTooltip(title: string): Locator {
-    return this.rowByTitle(title).locator('abbr');
+    return this.rowByTitle(title).getByRole('button', {
+      name: /cancellation reason/i,
+    });
+  }
+
+  cancellationTooltipContent(title: string): Locator {
+    return this.rowByTitle(title).getByRole('tooltip');
   }
 
   async settle(): Promise<void> {

@@ -1,0 +1,31 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { DEFAULT_ORGANIZATION_ID } from '@/core/config';
+import { getContainer } from '@/core/di/container';
+import type { ActionResult, CreateJobInput } from '@/core/domain/job.types';
+
+export async function createJobAction(
+  input: CreateJobInput,
+): Promise<ActionResult<{ id: string }>> {
+  const result = await getContainer().createJob.execute({
+    ...input,
+    organizationId: DEFAULT_ORGANIZATION_ID,
+  });
+
+  if (result.success) {
+    revalidatePath('/jobs');
+  }
+
+  return result;
+}
+
+export async function completeJobAction(jobId: string): Promise<ActionResult> {
+  const result = await getContainer().completeJob.execute(jobId);
+
+  if (result.success) {
+    revalidatePath('/jobs');
+  }
+
+  return result;
+}

@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check solution exists
+        id: check
+        run: test -f backend/JobTracker.sln && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          dotnet-version: 9.0.x
+      - name: Build
+        if: steps.check.outputs.exists == 'true'
+        run: dotnet build backend/JobTracker.sln --configuration Release
+      - name: Test
+        if: steps.check.outputs.exists == 'true'
+        run: dotnet test backend/JobTracker.sln --configuration Release --no-build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check project exists
+        id: check
+        working-directory: .
+        run: test -f frontend/package.json && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        if: steps.check.outputs.exists == 'true'
+        run: npm ci
+      - name: Lint
+        if: steps.check.outputs.exists == 'true'
+        run: npm run lint
+      - name: Typecheck
+        if: steps.check.outputs.exists == 'true'
+        run: npx tsc --noEmit
+      - name: Unit tests
+        if: steps.check.outputs.exists == 'true'
+        run: npm run test -- --run

@@ -55,10 +55,10 @@ dotnet add src/JobTracker.Api package Hangfire.AspNetCore
 
 for T in tests/JobTracker.Modules.Jobs.Domain.UnitTests tests/JobTracker.Modules.Jobs.Application.UnitTests; do
   dotnet add $T package Moq
-  dotnet add $T package FluentAssertions
+  dotnet add $T package FluentAssertions --version 7.0.0
 done
 dotnet add tests/JobTracker.ArchitectureTests package NetArchTest.Rules
-dotnet add tests/JobTracker.ArchitectureTests package FluentAssertions
+dotnet add tests/JobTracker.ArchitectureTests package FluentAssertions --version 7.0.0
 
 # --- Limpieza de Class1.cs generados ---
 find src tests -name "Class1.cs" -delete

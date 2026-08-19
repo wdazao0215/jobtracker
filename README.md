@@ -133,8 +133,8 @@ compiled:
 **Backend**
 
 - Domain layer with the full `Job` state machine and its invariants
-- CQRS application layer (create, schedule, start, complete, cancel, search)
-  with FluentValidation wired through a MediatR pipeline behavior
+- CQRS application layer (create, schedule, start, complete, cancel, add photo,
+  search) with FluentValidation wired through a MediatR pipeline behavior
 - EF Core with owned types, snake_case, schema per module, migrations
 - Transactional outbox written by a `SaveChanges` interceptor, dispatched by a
   recurring Hangfire job
@@ -146,13 +146,18 @@ compiled:
 
 - `/jobs` route as a Server Component with `server-only`, `<Suspense>`,
   `loading.tsx`, `error.tsx` and `not-found.tsx`
-- FSD view with six verb slices (`create-job`, `filter-jobs`, `schedule-job`,
-  `start-job`, `complete-job`, `cancel-job`), barrel exports and no cross-slice
-  imports
+- FSD view with eight verb slices (`create-job`, `filter-jobs`, `schedule-job`,
+  `start-job`, `complete-job`, `cancel-job`, `bulk-actions`, `manage-photos`),
+  barrel exports and no cross-slice imports
 - Customer and crew pickers fed from the Contacts module rather than raw UUID
   inputs
 - Every backend operation reachable from the UI: the whole `Draft → Scheduled →
-  InProgress → Completed` path plus cancellation
+  InProgress → Completed` path, cancellation with a reason shown as a tooltip,
+  and a photo gallery per job
+- Bulk actions over the row selection (start, complete, cancel) with all-or-
+  nothing rollback
+- Client-side pagination with 10 / 25 / 50 rows per page
+- `/` redirects to `/jobs`
 - Zustand store created **per request**, with derived state through selectors and
   optimistic updates with rollback
 - TypeScript utilities: `DeepReadonly`, `PathKeys`, typed event emitter,
@@ -166,7 +171,7 @@ compiled:
 | Handler with Moq | 8 |
 | Architecture (NetArchTest) | 13 |
 | Frontend unit + type-level (Vitest) | 90 |
-| E2E (Playwright) | 5 |
+| E2E (Playwright) | 10 |
 
 ### Verified behaviour
 

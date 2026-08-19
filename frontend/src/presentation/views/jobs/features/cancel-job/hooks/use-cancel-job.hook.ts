@@ -49,14 +49,20 @@ export function useCancelJob(): UseCancelJobResult {
       return;
     }
 
-    const snapshot = applyOptimisticStatus(candidate.id, 'Cancelled');
+    const trimmedReason = reason.trim();
+
+    const snapshot = applyOptimisticStatus(candidate.id, 'Cancelled', {
+      cancellationReason: trimmedReason,
+      cancelledAt: new Date().toISOString(),
+    });
+
     const jobId = candidate.id;
 
     setIsCancelling(true);
     setError(null);
     setCandidate(null);
 
-    const result = await cancelJobAction(jobId, reason.trim());
+    const result = await cancelJobAction(jobId, trimmedReason);
 
     setIsCancelling(false);
     setReason('');

@@ -1,5 +1,12 @@
 import type { JobStatus } from '@/shared/lib';
 
+export interface JobPhoto {
+  id: string;
+  url: string;
+  capturedAt: string;
+  caption: string | null;
+}
+
 export interface Job {
   id: string;
   title: string;
@@ -14,6 +21,9 @@ export interface Job {
   zipCode: string;
   latitude: number;
   longitude: number;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  photos: JobPhoto[];
   photoCount: number;
 }
 
@@ -29,6 +39,11 @@ export interface PagedList<T> {
 export interface JobFilters {
   searchTerm: string;
   status: JobStatus | null;
+}
+
+export interface AddPhotoInput {
+  url: string;
+  caption: string;
 }
 
 export interface CreateJobInput {

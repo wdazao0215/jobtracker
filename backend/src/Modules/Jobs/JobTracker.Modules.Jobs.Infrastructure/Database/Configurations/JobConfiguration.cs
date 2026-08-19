@@ -14,6 +14,7 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.ToTable("jobs");
 
         builder.HasKey(job => job.Id);
+        builder.Property(job => job.Id).ValueGeneratedNever();
 
         builder.Property(job => job.Title)
             .HasMaxLength(200)
@@ -29,6 +30,7 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .IsRequired();
 
         builder.Property(job => job.OrganizationId).IsRequired();
+        builder.Property(job => job.CancellationReason).HasMaxLength(500);
         builder.Property(job => job.CustomerId).IsRequired();
 
         builder.OwnsOne(job => job.Address, address =>

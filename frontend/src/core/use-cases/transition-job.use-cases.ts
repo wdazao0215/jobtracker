@@ -32,6 +32,14 @@ export interface CancelJobUseCase {
   execute(jobId: string, reason: string): Promise<ActionResult>;
 }
 
+export interface AddJobPhotoUseCase {
+  execute(
+    jobId: string,
+    url: string,
+    caption: string | null,
+  ): Promise<ActionResult>;
+}
+
 export function createScheduleJobUseCase(gateway: JobsGateway): ScheduleJobUseCase {
   return {
     execute: (jobId, input) =>
@@ -55,6 +63,18 @@ export function createCancelJobUseCase(gateway: JobsGateway): CancelJobUseCase {
       runTransition(
         () => gateway.cancel(jobId, reason),
         'Unable to cancel the job.',
+      ),
+  };
+}
+
+export function createAddJobPhotoUseCase(
+  gateway: JobsGateway,
+): AddJobPhotoUseCase {
+  return {
+    execute: (jobId, url, caption) =>
+      runTransition(
+        () => gateway.addPhoto(jobId, url, caption),
+        'Unable to add the photo.',
       ),
   };
 }

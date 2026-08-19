@@ -55,6 +55,15 @@ internal sealed partial class JobReadRepository : IJobReadRepository
                 job.Address.ZipCode,
                 job.Address.Latitude,
                 job.Address.Longitude,
+                job.CancelledAt,
+                job.CancellationReason,
+                job.Photos
+                    .Select(photo => new JobPhotoResponse(
+                        photo.Id,
+                        photo.Url,
+                        photo.CapturedAt,
+                        photo.Caption))
+                    .ToList(),
                 job.Photos.Count))
             .ToListAsync(cancellationToken);
 

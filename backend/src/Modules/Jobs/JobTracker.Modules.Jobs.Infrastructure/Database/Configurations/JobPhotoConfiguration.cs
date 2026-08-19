@@ -11,6 +11,7 @@ internal sealed class JobPhotoConfiguration : IEntityTypeConfiguration<JobPhoto>
         builder.ToTable("job_photos");
 
         builder.HasKey(photo => photo.Id);
+        builder.Property(photo => photo.Id).ValueGeneratedNever();
 
         builder.Property(photo => photo.Url)
             .HasMaxLength(500)

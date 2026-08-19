@@ -8,6 +8,9 @@ import { FilterBar } from '../../features/filter-jobs';
 import { CompleteJobModal } from '../../features/complete-job';
 import { ScheduleJobModal } from '../../features/schedule-job';
 import { CancelJobModal } from '../../features/cancel-job';
+import { BulkActionsBar } from '../../features/bulk-actions';
+import { JobPhotosModal } from '../../features/manage-photos';
+import { JobsPagination } from '../molecules/jobs-pagination.component';
 import { useJobsPage } from '../../hooks/use-jobs-page.hook';
 import { JobsStoreProvider } from '../../stores/jobs-store-provider';
 import { ErrorBoundary } from '../molecules/error-boundary.component';
@@ -123,6 +126,24 @@ function JobsView({
         </p>
       ) : null}
 
+      <BulkActionsBar
+        selectedCount={page.bulkActions.selectedCount}
+        startableCount={page.bulkActions.startableJobs.length}
+        completableCount={page.bulkActions.completableJobs.length}
+        cancellableCount={page.bulkActions.cancellableJobs.length}
+        isRunning={page.bulkActions.isRunning}
+        error={page.bulkActions.error}
+        cancelReason={page.bulkActions.cancelReason}
+        isCancelPromptOpen={page.bulkActions.isCancelPromptOpen}
+        onCancelReasonChange={page.bulkActions.setCancelReason}
+        onStart={page.bulkActions.startSelected}
+        onComplete={page.bulkActions.completeSelected}
+        onOpenCancelPrompt={page.bulkActions.openCancelPrompt}
+        onConfirmCancel={page.bulkActions.cancelSelected}
+        onDismissCancelPrompt={page.bulkActions.dismissCancelPrompt}
+        onClearSelection={page.bulkActions.clearSelection}
+      />
+
       <ErrorBoundary>
         <JobsTable
           jobs={page.jobs}
@@ -135,8 +156,17 @@ function JobsView({
           onStart={page.startJob.start}
           onComplete={page.completeJob.request}
           onCancel={page.cancelJob.request}
+          onManagePhotos={page.managePhotos.open}
         />
       </ErrorBoundary>
+
+      <JobsPagination
+        pagination={page.pagination}
+        pageCount={page.pageCount}
+        visibleCount={page.visibleCount}
+        onPageChange={page.setPage}
+        onPageSizeChange={page.setPageSize}
+      />
 
       <CreateJobModal
         isOpen={page.isCreateModalOpen}
@@ -168,6 +198,18 @@ function JobsView({
         isCompleting={page.completeJob.isCompleting}
         onConfirm={page.completeJob.confirm}
         onCancel={page.completeJob.cancel}
+      />
+
+      <JobPhotosModal
+        job={page.managePhotos.job}
+        url={page.managePhotos.url}
+        caption={page.managePhotos.caption}
+        isSubmitting={page.managePhotos.isSubmitting}
+        error={page.managePhotos.error}
+        onUrlChange={page.managePhotos.setUrl}
+        onCaptionChange={page.managePhotos.setCaption}
+        onSubmit={page.managePhotos.submit}
+        onClose={page.managePhotos.close}
       />
 
       <CancelJobModal

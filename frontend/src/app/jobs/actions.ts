@@ -69,3 +69,17 @@ export async function cancelJobAction(
 
   return result;
 }
+
+export async function addJobPhotoAction(
+  jobId: string,
+  url: string,
+  caption: string | null,
+): Promise<ActionResult> {
+  const result = await getContainer().addJobPhoto.execute(jobId, url, caption);
+
+  if (result.success) {
+    revalidatePath('/jobs');
+  }
+
+  return result;
+}

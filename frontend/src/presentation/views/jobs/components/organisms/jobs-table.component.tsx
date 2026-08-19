@@ -14,6 +14,7 @@ interface JobsTableProps {
   onStart: (job: Job) => void;
   onComplete: (job: Job) => void;
   onCancel: (job: Job) => void;
+  onManagePhotos: (job: Job) => void;
 }
 
 const SORTABLE_COLUMNS: { field: SortField; label: string }[] = [
@@ -37,6 +38,7 @@ export function JobsTable({
   onStart,
   onComplete,
   onCancel,
+  onManagePhotos,
 }: JobsTableProps) {
   return jobs.length === 0 ? (
     <p
@@ -101,14 +103,35 @@ export function JobsTable({
               <td className="p-2 font-medium" data-testid="jobs-row-title">
                 {job.title}
               </td>
-              <td className="p-2" data-testid="jobs-row-status">
-                {job.status}
+              <td className="p-2">
+                <span className="inline-flex items-center gap-1">
+                  <span data-testid="jobs-row-status">{job.status}</span>
+                  {job.status === 'Cancelled' && job.cancellationReason !== null ? (
+                    <abbr
+                      title={job.cancellationReason}
+                      className="cursor-help text-neutral-400 no-underline"
+                      data-testid={`jobs-cancel-reason-${job.id}`}
+                      aria-label={`Cancellation reason: ${job.cancellationReason}`}
+                    >
+                      ⓘ
+                    </abbr>
+                  ) : null}
+                </span>
               </td>
               <td className="p-2">{formatScheduledDate(job.scheduledDate)}</td>
               <td className="p-2 text-neutral-500">
                 {job.street}, {job.city}
               </td>
-              <td className="p-2 text-neutral-500">{job.photoCount}</td>
+              <td className="p-2">
+                <button
+                  type="button"
+                  onClick={() => onManagePhotos(job)}
+                  className="rounded border border-neutral-300 px-2 py-1 text-xs dark:border-neutral-700"
+                  data-testid={`jobs-photos-${job.id}`}
+                >
+                  {job.photoCount} photo(s)
+                </button>
+              </td>
               <td className="p-2">
                 <div className="flex justify-end gap-1">
                   {job.status === 'Draft' ? (

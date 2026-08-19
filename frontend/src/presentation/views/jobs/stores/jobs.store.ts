@@ -1,8 +1,12 @@
 import { createStore } from 'zustand/vanilla';
 import type { JobStatus } from '@/shared/lib';
-import type { Job, JobFilters } from '@/core/domain/job.types';
+import type { Job, JobFilters, JobPhoto } from '@/core/domain/job.types';
 
 export type SortField = 'title' | 'status' | 'scheduledDate';
+
+export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
+
+export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
 export interface SortConfig {
   field: SortField;
@@ -11,7 +15,7 @@ export interface SortConfig {
 
 export interface Pagination {
   page: number;
-  pageSize: number;
+  pageSize: PageSize;
   totalCount: number;
 }
 
@@ -30,13 +34,19 @@ export interface JobsState {
   clearSelection: () => void;
   setSort: (field: SortField) => void;
   setPage: (page: number) => void;
-  applyOptimisticStatus: (jobId: string, status: JobStatus) => Job[];
+  setPageSize: (pageSize: PageSize) => void;
+  applyOptimisticStatus: (
+    jobId: string,
+    status: JobStatus,
+    patch?: Partial<Job>,
+  ) => Job[];
+  applyOptimisticPhoto: (jobId: string, photo: JobPhoto) => Job[];
   restore: (snapshot: Job[]) => void;
 }
 
 const initialFilters: JobFilters = { searchTerm: '', status: null };
 
-const initialPagination: Pagination = { page: 1, pageSize: 20, totalCount: 0 };
+const initialPagination: Pagination = { page: 1, pageSize: 10, totalCount: 0 };
 
 const initialSort: SortConfig = { field: 'scheduledDate', direction: 'desc' };
 
@@ -98,19 +108,40 @@ export function createJobsStore(
     setPage: (page) =>
       set((state) => ({ pagination: { ...state.pagination, page } })),
 
-    applyOptimisticStatus: (jobId, status) => {
+    setPageSize: (pageSize) =>
+      set((state) => ({ pagination: { ...state.pagination, pageSize, page: 1 } })),
+
+    applyOptimisticStatus: (jobId, status, patch) => {
       const snapshot = get().jobs;
 
       set({
         jobs: snapshot.map((job) =>
-          job.id === jobId ? { ...job, status } : job,
+          job.id === jobId ? { ...job, status, ...patch } : job,
         ),
       });
 
       return snapshot;
     },
 
-      restore: (snapshot) => set({ jobs: snapshot }),
+      applyOptimisticPhoto: (jobId, photo) => {
+      const snapshot = get().jobs;
+
+      set({
+        jobs: snapshot.map((job) =>
+          job.id === jobId
+            ? {
+                ...job,
+                photos: [...job.photos, photo],
+                photoCount: job.photoCount + 1,
+              }
+            : job,
+        ),
+      });
+
+      return snapshot;
+    },
+
+    restore: (snapshot) => set({ jobs: snapshot }),
     }));
   }
 
@@ -167,3 +198,22 @@ export const selectVisibleJobs = (state: JobsState): Job[] =>
 
 export const selectVisibleCount = (state: JobsState): number =>
   selectVisibleJobs(state).length;
+
+export const selectPagination = (state: JobsState): Pagination => state.pagination;
+
+export const selectSelectedJobs = (state: JobsState): Job[] =>
+  state.jobs.filter((job) => state.selectedJobIds.includes(job.id));
+
+export const selectPageCount = (state: JobsState): number =>
+  Math.max(1, Math.ceil(selectVisibleCount(state) / state.pagination.pageSize));
+
+export const selectPagedJobs = (state: JobsState): Job[] => {
+  const visible = selectVisibleJobs(state);
+  const { page, pageSize } = state.pagination;
+
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const start = (safePage - 1) * pageSize;
+
+  return visible.slice(start, start + pageSize);
+};

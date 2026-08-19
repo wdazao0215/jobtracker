@@ -2,6 +2,13 @@ using JobTracker.Modules.Jobs.Domain;
 
 namespace JobTracker.Modules.Jobs.Application.Jobs.Search;
 
+public sealed record JobPhotoResponse(
+    Guid Id,
+    string Url,
+    DateTime CapturedAt,
+    string? Caption
+);
+
 public sealed record JobResponse(
     Guid Id,
     string Title,
@@ -16,5 +23,8 @@ public sealed record JobResponse(
     string ZipCode,
     double Latitude,
     double Longitude,
+    DateTime? CancelledAt,
+    string? CancellationReason,
+    IReadOnlyList<JobPhotoResponse> Photos,
     int PhotoCount
 );

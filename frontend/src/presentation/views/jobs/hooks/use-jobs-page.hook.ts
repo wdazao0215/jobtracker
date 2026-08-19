@@ -20,11 +20,27 @@ import {
 } from '../features/schedule-job';
 import { useStartJob, type UseStartJobResult } from '../features/start-job';
 import { useCancelJob, type UseCancelJobResult } from '../features/cancel-job';
-import { selectSortConfig, type SortConfig, type SortField } from '../stores/jobs.store';
+import {
+  useBulkActions,
+  type UseBulkActionsResult,
+} from '../features/bulk-actions';
+import {
+  useManagePhotos,
+  type UseManagePhotosResult,
+} from '../features/manage-photos';
+import {
+  selectPageCount,
+  selectSortConfig,
+  selectVisibleCount,
+  type PageSize,
+  type Pagination,
+  type SortConfig,
+  type SortField,
+} from '../stores/jobs.store';
 import {
   useJobsStore,
+  usePagedJobs,
   useSelectedJobIds,
-  useVisibleJobs,
 } from '../stores/jobs-store-provider';
 
 export interface JobsPageStats {
@@ -46,6 +62,13 @@ export interface UseJobsPageResult {
   scheduleJob: UseScheduleJobResult;
   startJob: UseStartJobResult;
   cancelJob: UseCancelJobResult;
+  bulkActions: UseBulkActionsResult;
+  managePhotos: UseManagePhotosResult;
+  pagination: Pagination;
+  pageCount: number;
+  visibleCount: number;
+  setPage: (page: number) => void;
+  setPageSize: (pageSize: PageSize) => void;
   openCreateModal: () => void;
   closeCreateModal: () => void;
   toggleSelection: (jobId: string) => void;
@@ -53,9 +76,14 @@ export interface UseJobsPageResult {
 }
 
 export function useJobsPage(): UseJobsPageResult {
-  const jobs = useVisibleJobs();
+  const jobs = usePagedJobs();
   const selectedJobIds = useSelectedJobIds();
   const sortConfig = useJobsStore(selectSortConfig);
+  const pagination = useJobsStore((state) => state.pagination);
+  const pageCount = useJobsStore(selectPageCount);
+  const visibleCount = useJobsStore(selectVisibleCount);
+  const setPage = useJobsStore((state) => state.setPage);
+  const setPageSize = useJobsStore((state) => state.setPageSize);
   const toggleSelection = useJobsStore((state) => state.toggleSelection);
   const setSort = useJobsStore((state) => state.setSort);
 
@@ -70,12 +98,15 @@ export function useJobsPage(): UseJobsPageResult {
   const scheduleJob = useScheduleJob();
   const startJob = useStartJob();
   const cancelJob = useCancelJob();
+  const bulkActions = useBulkActions();
+  const managePhotos = useManagePhotos();
 
   const isMutating =
     scheduleJob.isScheduling ||
     startJob.startingJobId !== null ||
     completeJob.isCompleting ||
-    cancelJob.isCancelling;
+    cancelJob.isCancelling ||
+    bulkActions.isRunning;
 
   const stats = useMemo<JobsPageStats>(() => {
     const completed = jobs.filter((job) => job.status === 'Completed').length;
@@ -98,6 +129,13 @@ export function useJobsPage(): UseJobsPageResult {
     scheduleJob,
     startJob,
     cancelJob,
+    bulkActions,
+    managePhotos,
+    pagination,
+    pageCount,
+    visibleCount,
+    setPage,
+    setPageSize,
     openCreateModal,
     closeCreateModal,
     toggleSelection,

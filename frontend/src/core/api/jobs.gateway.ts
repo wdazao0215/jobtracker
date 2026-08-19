@@ -25,6 +25,7 @@ export interface JobsGateway {
   start(jobId: string): Promise<void>;
   complete(jobId: string): Promise<void>;
   cancel(jobId: string, reason: string): Promise<void>;
+  addPhoto(jobId: string, url: string, caption: string | null): Promise<void>;
 }
 
 export const jobsGateway: JobsGateway = {
@@ -72,6 +73,13 @@ export const jobsGateway: JobsGateway = {
     await httpRequest<void>(`/api/jobs/${jobId}/cancel`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
+    });
+  },
+
+  async addPhoto(jobId, url, caption) {
+    await httpRequest<void>(`/api/jobs/${jobId}/photos`, {
+      method: 'POST',
+      body: JSON.stringify({ url, caption, capturedAt: new Date().toISOString() }),
     });
   },
 };

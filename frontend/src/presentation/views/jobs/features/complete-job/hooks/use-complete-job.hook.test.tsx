@@ -30,6 +30,9 @@ const job: Job = {
   zipCode: '78701',
   latitude: 30.26,
   longitude: -97.74,
+  cancelledAt: null,
+  cancellationReason: null,
+  photos: [],
   photoCount: 0,
 };
 

@@ -15,6 +15,8 @@ public sealed class Job : AggregateRoot
     public DateTime? ScheduledDate { get; private set; }
     public DateTime? StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
+    public DateTime? CancelledAt { get; private set; }
+    public string? CancellationReason { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
@@ -123,8 +125,12 @@ public sealed class Job : AggregateRoot
         if (string.IsNullOrWhiteSpace(reason))
             return Result.Failure(JobErrors.CancellationReasonRequired);
 
-        Status = JobStatus.Cancelled;
         var now = clock.GetUtcNow().UtcDateTime;
+
+        Status = JobStatus.Cancelled;
+        CancelledAt = now;
+        CancellationReason = reason.Trim();
+        UpdatedAt = now;
 
         Raise(new JobCancelledDomainEvent(
             Guid.NewGuid(),

@@ -1,3 +1,4 @@
+using JobTracker.Modules.Jobs.Application.Jobs.AddPhoto;
 using JobTracker.Modules.Jobs.Application.Jobs.Cancel;
 using JobTracker.Modules.Jobs.Application.Jobs.Complete;
 using JobTracker.Modules.Jobs.Application.Jobs.Create;
@@ -86,6 +87,26 @@ public static class JobEndpoints
         })
         .WithName("CancelJob");
 
+        jobs.MapPost("/{jobId:guid}/photos", async (
+            Guid jobId,
+            AddJobPhotoRequest request,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var command = new AddJobPhotoCommand(
+                jobId,
+                request.Url,
+                request.CapturedAt ?? DateTime.UtcNow,
+                request.Caption);
+
+            var result = await sender.Send(command, cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : result.ToProblemDetails();
+        })
+        .WithName("AddJobPhoto");
+
         jobs.MapGet("/", async (
             Guid organizationId,
             ISender sender,
@@ -123,3 +144,5 @@ public static class JobEndpoints
 public sealed record ScheduleJobRequest(DateTime ScheduledDate, Guid AssigneeId);
 
 public sealed record CancelJobRequest(string Reason);
+
+public sealed record AddJobPhotoRequest(string Url, DateTime? CapturedAt, string? Caption);

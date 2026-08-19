@@ -6,6 +6,8 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Job } from '@/core/domain/job.types';
 import {
   createJobsStore,
+  selectPagedJobs,
+  selectSelectedJobs,
   selectSelectedJobIds,
   selectVisibleJobs,
   type JobsState,
@@ -52,4 +54,12 @@ export function useVisibleJobs(): Job[] {
 
 export function useSelectedJobIds(): string[] {
   return useJobsStore(useShallow(selectSelectedJobIds));
+}
+
+export function usePagedJobs(): Job[] {
+  return useJobsStore(useShallow(selectPagedJobs));
+}
+
+export function useSelectedJobs(): Job[] {
+  return useJobsStore(useShallow(selectSelectedJobs));
 }

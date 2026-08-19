@@ -32,6 +32,12 @@ export class JobsPage {
   readonly cancelModal: Locator;
   readonly cancelReasonInput: Locator;
   readonly confirmCancelButton: Locator;
+  readonly pageSizeSelect: Locator;
+  readonly pageIndicator: Locator;
+  readonly nextPageButton: Locator;
+  readonly previousPageButton: Locator;
+  readonly bulkBar: Locator;
+  readonly photosModal: Locator;
 
   constructor(private readonly page: Page) {
     this.newJobButton = page.getByTestId('jobs-new-button');
@@ -53,6 +59,44 @@ export class JobsPage {
     this.cancelModal = page.getByTestId('cancel-job-modal');
     this.cancelReasonInput = page.getByTestId('cancel-job-reason');
     this.confirmCancelButton = page.getByTestId('cancel-job-confirm');
+    this.pageSizeSelect = page.getByTestId('jobs-page-size');
+    this.pageIndicator = page.getByTestId('jobs-page-indicator');
+    this.nextPageButton = page.getByTestId('jobs-page-next');
+    this.previousPageButton = page.getByTestId('jobs-page-previous');
+    this.bulkBar = page.getByTestId('bulk-actions-bar');
+    this.photosModal = page.getByTestId('job-photos-modal');
+  }
+
+  async setPageSize(size: '10' | '25' | '50'): Promise<void> {
+    await this.pageSizeSelect.selectOption(size);
+  }
+
+  async selectJob(title: string): Promise<void> {
+    await this.rowByTitle(title).getByRole('checkbox').check();
+  }
+
+  async openPhotos(title: string): Promise<void> {
+    await this.rowByTitle(title).getByRole('button', { name: /photo/i }).click();
+    await expect(this.photosModal).toBeVisible();
+  }
+
+  async addPhoto(url: string, caption: string): Promise<void> {
+    await this.page.getByTestId('job-photo-url').fill(url);
+    await this.page.getByTestId('job-photo-caption').fill(caption);
+    await this.page.getByTestId('job-photo-submit').click();
+  }
+
+  cancellationTooltip(title: string): Locator {
+    return this.rowByTitle(title).locator('abbr');
+  }
+
+  async settle(): Promise<void> {
+    await this.page.waitForLoadState('networkidle');
+  }
+
+  async reload(): Promise<void> {
+    await this.settle();
+    await this.page.reload();
   }
 
   async goto(): Promise<void> {

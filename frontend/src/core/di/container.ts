@@ -23,9 +23,11 @@ import {
   type SearchJobsUseCase,
 } from '../use-cases/search-jobs.use-case';
 import {
+  createAddJobPhotoUseCase,
   createCancelJobUseCase,
   createScheduleJobUseCase,
   createStartJobUseCase,
+  type AddJobPhotoUseCase,
   type CancelJobUseCase,
   type ScheduleJobUseCase,
   type StartJobUseCase,
@@ -40,6 +42,7 @@ export interface Container {
   readonly scheduleJob: ScheduleJobUseCase;
   readonly startJob: StartJobUseCase;
   readonly cancelJob: CancelJobUseCase;
+  readonly addJobPhoto: AddJobPhotoUseCase;
 }
 
 let container: Container | undefined;
@@ -54,6 +57,7 @@ export function getContainer(): Container {
     scheduleJob: createScheduleJobUseCase(jobsGateway),
     startJob: createStartJobUseCase(jobsGateway),
     cancelJob: createCancelJobUseCase(jobsGateway),
+    addJobPhoto: createAddJobPhotoUseCase(jobsGateway),
   };
 
   return container;

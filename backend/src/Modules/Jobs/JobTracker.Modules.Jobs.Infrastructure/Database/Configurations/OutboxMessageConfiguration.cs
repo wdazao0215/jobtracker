@@ -22,6 +22,8 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
 
         builder.Property(message => message.OccurredOnUtc).IsRequired();
 
-        builder.HasIndex(message => message.ProcessedOnUtc);
+        builder
+            .HasIndex(message => message.OccurredOnUtc)
+            .HasFilter("processed_on_utc IS NULL");
     }
 }

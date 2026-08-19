@@ -1,5 +1,7 @@
 using JobTracker.Modules.Jobs.Domain;
+using JobTracker.Modules.Jobs.Infrastructure.Database.Configurations;
 using Microsoft.EntityFrameworkCore;
+using NpgsqlTypes;
 
 namespace JobTracker.Modules.Jobs.Infrastructure.Repositories;
 
@@ -15,11 +17,11 @@ internal sealed partial class JobReadRepository
     {
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
-            var pattern = $"%{searchTerm.Trim()}%";
+            var term = searchTerm.Trim();
 
             query = query.Where(job =>
-                EF.Functions.ILike(job.Title, pattern) ||
-                EF.Functions.ILike(job.Description, pattern));
+                EF.Property<NpgsqlTsVector>(job, JobConfiguration.SearchVectorProperty)
+                    .Matches(EF.Functions.WebSearchToTsQuery("english", term)));
         }
 
         if (statuses is { Length: > 0 })

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 
 #nullable disable
 
@@ -60,6 +61,12 @@ namespace JobTracker.Modules.Jobs.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_date");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector")
+                        .HasComputedColumnSql("setweight(to_tsvector('english', coalesce(title, '')), 'A') || setweight(to_tsvector('english', coalesce(description, '')), 'B')", true);
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
@@ -83,11 +90,20 @@ namespace JobTracker.Modules.Jobs.Infrastructure.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_jobs");
 
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_jobs_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
+
                     b.HasIndex("OrganizationId", "ScheduledDate")
                         .HasDatabaseName("ix_jobs_organization_id_scheduled_date");
 
                     b.HasIndex("OrganizationId", "Status")
                         .HasDatabaseName("ix_jobs_organization_id_status");
+
+                    b.HasIndex("OrganizationId", "CreatedAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_jobs_organization_id_created_at_id");
 
                     b.ToTable("jobs", "jobs");
                 });
@@ -160,8 +176,9 @@ namespace JobTracker.Modules.Jobs.Infrastructure.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbox_messages");
 
-                    b.HasIndex("ProcessedOnUtc")
-                        .HasDatabaseName("ix_outbox_messages_processed_on_utc");
+                    b.HasIndex("OccurredOnUtc")
+                        .HasDatabaseName("ix_outbox_messages_occurred_on_utc")
+                        .HasFilter("processed_on_utc IS NULL");
 
                     b.ToTable("outbox_messages", "jobs");
                 });

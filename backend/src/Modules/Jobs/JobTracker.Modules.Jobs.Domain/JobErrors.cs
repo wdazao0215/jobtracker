@@ -12,4 +12,6 @@ public static class JobErrors
     public static readonly Error NotInProgress = new Error("Job.NotInProgress", "Only jobs in progress can be completed.");
     public static readonly Error AlreadyTerminal = new Error("Job.AlreadyTerminal", "A completed or cancelled job cannot change state.");
     public static readonly Error CancellationReasonRequired = new Error("Job.CancellationReasonRequired", "The reason for cancellation is required.");
+    public static readonly Error NotFound = new Error("Job.NotFound", "The job was not found.");
+
 }

@@ -133,8 +133,8 @@ compiled:
 **Backend**
 
 - Domain layer with the full `Job` state machine and its invariants
-- CQRS application layer (create, schedule, start, complete, search) with
-  FluentValidation wired through a MediatR pipeline behavior
+- CQRS application layer (create, schedule, start, complete, cancel, search)
+  with FluentValidation wired through a MediatR pipeline behavior
 - EF Core with owned types, snake_case, schema per module, migrations
 - Transactional outbox written by a `SaveChanges` interceptor, dispatched by a
   recurring Hangfire job
@@ -146,9 +146,13 @@ compiled:
 
 - `/jobs` route as a Server Component with `server-only`, `<Suspense>`,
   `loading.tsx`, `error.tsx` and `not-found.tsx`
-- FSD view with three verb slices (`create-job`, `filter-jobs`, `complete-job`),
-  barrel exports and no cross-slice imports
-- Customer picker fed from the Contacts module rather than a raw UUID input
+- FSD view with six verb slices (`create-job`, `filter-jobs`, `schedule-job`,
+  `start-job`, `complete-job`, `cancel-job`), barrel exports and no cross-slice
+  imports
+- Customer and crew pickers fed from the Contacts module rather than raw UUID
+  inputs
+- Every backend operation reachable from the UI: the whole `Draft → Scheduled →
+  InProgress → Completed` path plus cancellation
 - Zustand store created **per request**, with derived state through selectors and
   optimistic updates with rollback
 - TypeScript utilities: `DeepReadonly`, `PathKeys`, typed event emitter,
@@ -162,7 +166,7 @@ compiled:
 | Handler with Moq | 8 |
 | Architecture (NetArchTest) | 13 |
 | Frontend unit + type-level (Vitest) | 90 |
-| E2E (Playwright) | 3 |
+| E2E (Playwright) | 5 |
 
 ### Verified behaviour
 
@@ -178,9 +182,6 @@ the invoice count stayed at 1.
 
 - **Authentication.** `organization_id` arrives as a request parameter. Any
   caller can currently read any tenant's data — see below.
-- **Scheduling and starting from the UI.** Both commands exist and are exposed
-  over HTTP, but the table only offers the *Complete* action; the E2E test drives
-  those two steps through the API.
 - **Real SendGrid integration.** `IEmailService` logs instead of sending.
 
 ## What I would improve with more time

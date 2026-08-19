@@ -1,8 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { JobsPage, type NewJobData } from './pages/jobs.page';
-
-const API_BASE_URL = 'http://localhost:5080';
-const ORGANIZATION_ID = '00000000-0000-0000-0000-000000000001';
 
 function buildJobData(title: string): NewJobData {
   return {
@@ -18,57 +15,15 @@ function buildJobData(title: string): NewJobData {
   };
 }
 
-async function findJobIdByTitle(
-  request: APIRequestContext,
-  title: string,
-): Promise<string> {
-  const response = await request.get(
-    `${API_BASE_URL}/api/jobs?organizationId=${ORGANIZATION_ID}&searchTerm=${encodeURIComponent(title)}`,
-  );
-
-  expect(response.ok()).toBeTruthy();
-
-  const body = (await response.json()) as { items: { id: string; title: string }[] };
-  const match = body.items.find((job) => job.title === title);
-
-  expect(match, `job "${title}" was not returned by the API`).toBeDefined();
-
-  return match!.id;
-}
-
-async function moveJobToInProgress(
-  request: APIRequestContext,
-  jobId: string,
-): Promise<void> {
-  const scheduledDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-
-  const scheduled = await request.post(
-    `${API_BASE_URL}/api/jobs/${jobId}/schedule`,
-    {
-      data: {
-        scheduledDate,
-        assigneeId: '00000000-0000-0000-0000-0000000000cc',
-      },
-    },
-  );
-  expect(scheduled.status()).toBe(204);
-
-  const started = await request.post(`${API_BASE_URL}/api/jobs/${jobId}/start`);
-  expect(started.status()).toBe(204);
-}
-
 test.describe('jobs page', () => {
-  test('creates, filters and completes a job', async ({ page, request }) => {
-    const title = `E2E roof repair ${Date.now()}`;
+  test('walks a job through its whole lifecycle', async ({ page }) => {
+    const title = `E2E lifecycle ${Date.now()}`;
     const jobsPage = new JobsPage(page);
 
     await jobsPage.goto();
 
     await test.step('creates a job through the modal', async () => {
       await jobsPage.createJob(buildJobData(title));
-    });
-
-    await test.step('shows the new job in the table', async () => {
       await page.reload();
       await expect(jobsPage.rowByTitle(title)).toBeVisible();
       expect(await jobsPage.statusOf(title)).toBe('Draft');
@@ -84,25 +39,67 @@ test.describe('jobs page', () => {
       await jobsPage.clearFilters();
     });
 
-    const jobId = await findJobIdByTitle(request, title);
-
-    await test.step('moves the job to InProgress through the API', async () => {
-      await moveJobToInProgress(request, jobId);
-      await page.reload();
-      expect(await jobsPage.statusOf(title)).toBe('InProgress');
+    await test.step('schedules the job with a crew member', async () => {
+      await jobsPage.scheduleJob(title);
+      await expect(
+        jobsPage.rowByTitle(title).getByTestId('jobs-row-status'),
+      ).toHaveText('Scheduled');
     });
 
-    await test.step('completes the job from the table', async () => {
+    await test.step('starts the job', async () => {
+      await jobsPage.startJob(title);
+      await expect(
+        jobsPage.rowByTitle(title).getByTestId('jobs-row-status'),
+      ).toHaveText('InProgress');
+    });
+
+    await test.step('completes the job', async () => {
       await jobsPage.completeJob(title);
       await expect(
         jobsPage.rowByTitle(title).getByTestId('jobs-row-status'),
       ).toHaveText('Completed');
     });
 
-    await test.step('keeps the job completed after reloading', async () => {
+    await test.step('persists the final state after reloading', async () => {
       await page.reload();
       expect(await jobsPage.statusOf(title)).toBe('Completed');
+      await expect(
+        jobsPage.rowByTitle(title).getByRole('button', { name: 'Complete' }),
+      ).toBeHidden();
     });
+  });
+
+  test('cancels a job with a reason', async ({ page }) => {
+    const title = `E2E cancel ${Date.now()}`;
+    const jobsPage = new JobsPage(page);
+
+    await jobsPage.goto();
+    await jobsPage.createJob(buildJobData(title));
+    await page.reload();
+
+    await jobsPage.cancelJob(title, 'Customer postponed the work');
+
+    await expect(
+      jobsPage.rowByTitle(title).getByTestId('jobs-row-status'),
+    ).toHaveText('Cancelled');
+
+    await page.reload();
+    expect(await jobsPage.statusOf(title)).toBe('Cancelled');
+  });
+
+  test('requires a reason before cancelling', async ({ page }) => {
+    const title = `E2E cancel guard ${Date.now()}`;
+    const jobsPage = new JobsPage(page);
+
+    await jobsPage.goto();
+    await jobsPage.createJob(buildJobData(title));
+    await page.reload();
+
+    await jobsPage.rowByTitle(title).getByRole('button', { name: 'Cancel' }).click();
+    await jobsPage.confirmCancelButton.click();
+
+    await expect(page.getByTestId('cancel-job-error')).toBeVisible();
+    await expect(jobsPage.cancelModal).toBeVisible();
   });
 
   test('validates the create form before submitting', async ({ page }) => {

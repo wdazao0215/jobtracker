@@ -1,10 +1,13 @@
 'use client';
 
+import type { CrewMember } from '@/core/domain/crew.types';
 import type { Customer } from '@/core/domain/customer.types';
 import type { Job } from '@/core/domain/job.types';
 import { CreateJobModal } from '../../features/create-job';
 import { FilterBar } from '../../features/filter-jobs';
 import { CompleteJobModal } from '../../features/complete-job';
+import { ScheduleJobModal } from '../../features/schedule-job';
+import { CancelJobModal } from '../../features/cancel-job';
 import { useJobsPage } from '../../hooks/use-jobs-page.hook';
 import { JobsStoreProvider } from '../../stores/jobs-store-provider';
 import { ErrorBoundary } from '../molecules/error-boundary.component';
@@ -14,24 +17,32 @@ interface JobsClientProps {
   initialJobs: Job[];
   initialTotalCount: number;
   customers: Customer[];
+  crew: CrewMember[];
 }
 
 export function JobsClient({
   initialJobs,
   initialTotalCount,
   customers,
+  crew,
 }: JobsClientProps) {
   return (
     <JobsStoreProvider
       initialJobs={initialJobs}
       initialTotalCount={initialTotalCount}
     >
-      <JobsView customers={customers} />
+      <JobsView customers={customers} crew={crew} />
     </JobsStoreProvider>
   );
 }
 
-function JobsView({ customers }: { customers: Customer[] }) {
+function JobsView({
+  customers,
+  crew,
+}: {
+  customers: Customer[];
+  crew: CrewMember[];
+}) {
   const page = useJobsPage();
 
   return (
@@ -82,14 +93,48 @@ function JobsView({ customers }: { customers: Customer[] }) {
         </p>
       ) : null}
 
+      {page.startJob.error !== null ? (
+        <p
+          role="alert"
+          className="rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40"
+          data-testid="start-job-error"
+        >
+          {page.startJob.error}
+        </p>
+      ) : null}
+
+      {page.scheduleJob.error !== null && page.scheduleJob.candidate === null ? (
+        <p
+          role="alert"
+          className="rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40"
+          data-testid="schedule-job-list-error"
+        >
+          {page.scheduleJob.error}
+        </p>
+      ) : null}
+
+      {page.cancelJob.error !== null && page.cancelJob.candidate === null ? (
+        <p
+          role="alert"
+          className="rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40"
+          data-testid="cancel-job-list-error"
+        >
+          {page.cancelJob.error}
+        </p>
+      ) : null}
+
       <ErrorBoundary>
         <JobsTable
           jobs={page.jobs}
           selectedJobIds={page.selectedJobIds}
           sortConfig={page.sortConfig}
+          isMutating={page.isMutating}
           onToggleSelection={page.toggleSelection}
           onSort={page.sortBy}
+          onSchedule={page.scheduleJob.request}
+          onStart={page.startJob.start}
           onComplete={page.completeJob.request}
+          onCancel={page.cancelJob.request}
         />
       </ErrorBoundary>
 
@@ -105,11 +150,34 @@ function JobsView({ customers }: { customers: Customer[] }) {
         onClose={page.closeCreateModal}
       />
 
+      <ScheduleJobModal
+        job={page.scheduleJob.candidate}
+        crew={crew}
+        scheduledDate={page.scheduleJob.scheduledDate}
+        assigneeId={page.scheduleJob.assigneeId}
+        isScheduling={page.scheduleJob.isScheduling}
+        error={page.scheduleJob.error}
+        onScheduledDateChange={page.scheduleJob.setScheduledDate}
+        onAssigneeChange={page.scheduleJob.setAssigneeId}
+        onConfirm={page.scheduleJob.confirm}
+        onDismiss={page.scheduleJob.dismiss}
+      />
+
       <CompleteJobModal
         job={page.completeJob.candidate}
         isCompleting={page.completeJob.isCompleting}
         onConfirm={page.completeJob.confirm}
         onCancel={page.completeJob.cancel}
+      />
+
+      <CancelJobModal
+        job={page.cancelJob.candidate}
+        reason={page.cancelJob.reason}
+        isCancelling={page.cancelJob.isCancelling}
+        error={page.cancelJob.error}
+        onReasonChange={page.cancelJob.setReason}
+        onConfirm={page.cancelJob.confirm}
+        onDismiss={page.cancelJob.dismiss}
       />
     </div>
   );

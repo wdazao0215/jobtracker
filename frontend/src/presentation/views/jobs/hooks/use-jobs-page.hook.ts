@@ -14,6 +14,12 @@ import {
   useCompleteJob,
   type UseCompleteJobResult,
 } from '../features/complete-job';
+import {
+  useScheduleJob,
+  type UseScheduleJobResult,
+} from '../features/schedule-job';
+import { useStartJob, type UseStartJobResult } from '../features/start-job';
+import { useCancelJob, type UseCancelJobResult } from '../features/cancel-job';
 import { selectSortConfig, type SortConfig, type SortField } from '../stores/jobs.store';
 import {
   useJobsStore,
@@ -33,9 +39,13 @@ export interface UseJobsPageResult {
   sortConfig: SortConfig;
   stats: JobsPageStats;
   isCreateModalOpen: boolean;
+  isMutating: boolean;
   createJob: UseCreateJobResult;
   filterJobs: UseFilterJobsResult;
   completeJob: UseCompleteJobResult;
+  scheduleJob: UseScheduleJobResult;
+  startJob: UseStartJobResult;
+  cancelJob: UseCancelJobResult;
   openCreateModal: () => void;
   closeCreateModal: () => void;
   toggleSelection: (jobId: string) => void;
@@ -57,6 +67,15 @@ export function useJobsPage(): UseJobsPageResult {
   const createJob = useCreateJob(closeCreateModal);
   const filterJobs = useFilterJobs();
   const completeJob = useCompleteJob();
+  const scheduleJob = useScheduleJob();
+  const startJob = useStartJob();
+  const cancelJob = useCancelJob();
+
+  const isMutating =
+    scheduleJob.isScheduling ||
+    startJob.startingJobId !== null ||
+    completeJob.isCompleting ||
+    cancelJob.isCancelling;
 
   const stats = useMemo<JobsPageStats>(() => {
     const completed = jobs.filter((job) => job.status === 'Completed').length;
@@ -72,9 +91,13 @@ export function useJobsPage(): UseJobsPageResult {
     sortConfig,
     stats,
     isCreateModalOpen,
+    isMutating,
     createJob,
     filterJobs,
     completeJob,
+    scheduleJob,
+    startJob,
+    cancelJob,
     openCreateModal,
     closeCreateModal,
     toggleSelection,

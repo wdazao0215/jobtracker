@@ -25,6 +25,13 @@ export class JobsPage {
   readonly visibleCount: Locator;
   readonly completeModal: Locator;
   readonly confirmCompleteButton: Locator;
+  readonly scheduleModal: Locator;
+  readonly scheduleDateInput: Locator;
+  readonly scheduleAssigneeSelect: Locator;
+  readonly confirmScheduleButton: Locator;
+  readonly cancelModal: Locator;
+  readonly cancelReasonInput: Locator;
+  readonly confirmCancelButton: Locator;
 
   constructor(private readonly page: Page) {
     this.newJobButton = page.getByTestId('jobs-new-button');
@@ -39,6 +46,13 @@ export class JobsPage {
     this.visibleCount = page.getByTestId('filter-visible-count');
     this.completeModal = page.getByTestId('complete-job-modal');
     this.confirmCompleteButton = page.getByTestId('complete-job-confirm');
+    this.scheduleModal = page.getByTestId('schedule-job-modal');
+    this.scheduleDateInput = page.getByTestId('schedule-job-date');
+    this.scheduleAssigneeSelect = page.getByTestId('schedule-job-assignee');
+    this.confirmScheduleButton = page.getByTestId('schedule-job-confirm');
+    this.cancelModal = page.getByTestId('cancel-job-modal');
+    this.cancelReasonInput = page.getByTestId('cancel-job-reason');
+    this.confirmCancelButton = page.getByTestId('cancel-job-confirm');
   }
 
   async goto(): Promise<void> {
@@ -94,6 +108,35 @@ export class JobsPage {
 
   async clearFilters(): Promise<void> {
     await this.clearFiltersButton.click();
+  }
+
+  async scheduleJob(title: string): Promise<void> {
+    await this.rowByTitle(title).getByRole('button', { name: 'Schedule' }).click();
+    await expect(this.scheduleModal).toBeVisible();
+
+    const inTwoWeeks = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+    await this.scheduleDateInput.fill(inTwoWeeks.toISOString().slice(0, 16));
+
+    const firstCrewMember = await this.scheduleAssigneeSelect
+      .locator('option')
+      .nth(1)
+      .getAttribute('value');
+
+    await this.scheduleAssigneeSelect.selectOption(firstCrewMember ?? '');
+    await this.confirmScheduleButton.click();
+    await expect(this.scheduleModal).toBeHidden();
+  }
+
+  async startJob(title: string): Promise<void> {
+    await this.rowByTitle(title).getByRole('button', { name: 'Start' }).click();
+  }
+
+  async cancelJob(title: string, reason: string): Promise<void> {
+    await this.rowByTitle(title).getByRole('button', { name: 'Cancel' }).click();
+    await expect(this.cancelModal).toBeVisible();
+    await this.cancelReasonInput.fill(reason);
+    await this.confirmCancelButton.click();
+    await expect(this.cancelModal).toBeHidden();
   }
 
   async completeJob(title: string): Promise<void> {

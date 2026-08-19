@@ -20,8 +20,48 @@ export async function createJobAction(
   return result;
 }
 
+export async function scheduleJobAction(
+  jobId: string,
+  scheduledDate: string,
+  assigneeId: string,
+): Promise<ActionResult> {
+  const result = await getContainer().scheduleJob.execute(jobId, {
+    scheduledDate,
+    assigneeId,
+  });
+
+  if (result.success) {
+    revalidatePath('/jobs');
+  }
+
+  return result;
+}
+
+export async function startJobAction(jobId: string): Promise<ActionResult> {
+  const result = await getContainer().startJob.execute(jobId);
+
+  if (result.success) {
+    revalidatePath('/jobs');
+  }
+
+  return result;
+}
+
 export async function completeJobAction(jobId: string): Promise<ActionResult> {
   const result = await getContainer().completeJob.execute(jobId);
+
+  if (result.success) {
+    revalidatePath('/jobs');
+  }
+
+  return result;
+}
+
+export async function cancelJobAction(
+  jobId: string,
+  reason: string,
+): Promise<ActionResult> {
+  const result = await getContainer().cancelJob.execute(jobId, reason);
 
   if (result.success) {
     revalidatePath('/jobs');

@@ -1,3 +1,4 @@
+using JobTracker.Modules.Contacts.Crew;
 using JobTracker.Modules.Contacts.Customers;
 using JobTracker.Modules.Contacts.Database;
 using Microsoft.AspNetCore.Builder;
@@ -31,6 +32,27 @@ public static class CustomerEndpoints
             return Results.Ok(customers);
         })
         .WithName("SearchCustomers")
+        .WithTags("Contacts");
+
+        app.MapGet("/api/crew", async (
+            Guid organizationId,
+            ContactsDbContext dbContext,
+            CancellationToken cancellationToken) =>
+        {
+            var crew = await dbContext.CrewMembers
+                .AsNoTracking()
+                .Where(member => member.OrganizationId == organizationId)
+                .OrderBy(member => member.Name)
+                .Select(member => new CrewMemberResponse(
+                    member.Id,
+                    member.Name,
+                    member.Role,
+                    member.Email))
+                .ToListAsync(cancellationToken);
+
+            return Results.Ok(crew);
+        })
+        .WithName("SearchCrewMembers")
         .WithTags("Contacts");
 
         return app;

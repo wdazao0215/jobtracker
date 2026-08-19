@@ -1,3 +1,4 @@
+using JobTracker.Modules.Jobs.Application.Jobs.Cancel;
 using JobTracker.Modules.Jobs.Application.Jobs.Complete;
 using JobTracker.Modules.Jobs.Application.Jobs.Create;
 using JobTracker.Modules.Jobs.Application.Jobs.Schedule;
@@ -69,6 +70,22 @@ public static class JobEndpoints
         })
         .WithName("CompleteJob");
 
+        jobs.MapPost("/{jobId:guid}/cancel", async (
+            Guid jobId,
+            CancelJobRequest request,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(
+                new CancelJobCommand(jobId, request.Reason),
+                cancellationToken);
+
+            return result.IsSuccess
+                ? Results.NoContent()
+                : result.ToProblemDetails();
+        })
+        .WithName("CancelJob");
+
         jobs.MapGet("/", async (
             Guid organizationId,
             ISender sender,
@@ -104,3 +121,5 @@ public static class JobEndpoints
 }
 
 public sealed record ScheduleJobRequest(DateTime ScheduledDate, Guid AssigneeId);
+
+public sealed record CancelJobRequest(string Reason);

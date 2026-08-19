@@ -7,9 +7,13 @@ interface JobsTableProps {
   jobs: Job[];
   selectedJobIds: string[];
   sortConfig: SortConfig;
+  isMutating: boolean;
   onToggleSelection: (jobId: string) => void;
   onSort: (field: SortField) => void;
+  onSchedule: (job: Job) => void;
+  onStart: (job: Job) => void;
   onComplete: (job: Job) => void;
+  onCancel: (job: Job) => void;
 }
 
 const SORTABLE_COLUMNS: { field: SortField; label: string }[] = [
@@ -26,9 +30,13 @@ export function JobsTable({
   jobs,
   selectedJobIds,
   sortConfig,
+  isMutating,
   onToggleSelection,
   onSort,
+  onSchedule,
+  onStart,
   onComplete,
+  onCancel,
 }: JobsTableProps) {
   return jobs.length === 0 ? (
     <p
@@ -101,17 +109,58 @@ export function JobsTable({
                 {job.street}, {job.city}
               </td>
               <td className="p-2 text-neutral-500">{job.photoCount}</td>
-              <td className="p-2 text-right">
-                {job.status === 'InProgress' ? (
-                  <button
-                    type="button"
-                    onClick={() => onComplete(job)}
-                    className="rounded bg-green-600 px-2 py-1 text-xs text-white"
-                    data-testid={`jobs-complete-${job.id}`}
-                  >
-                    Complete
-                  </button>
-                ) : null}
+              <td className="p-2">
+                <div className="flex justify-end gap-1">
+                  {job.status === 'Draft' ? (
+                    <button
+                      type="button"
+                      onClick={() => onSchedule(job)}
+                      disabled={isMutating}
+                      className="rounded bg-blue-600 px-2 py-1 text-xs text-white disabled:opacity-40"
+                      data-testid={`jobs-schedule-${job.id}`}
+                    >
+                      Schedule
+                    </button>
+                  ) : null}
+
+                  {job.status === 'Scheduled' ? (
+                    <button
+                      type="button"
+                      onClick={() => onStart(job)}
+                      disabled={isMutating}
+                      className="rounded bg-amber-600 px-2 py-1 text-xs text-white disabled:opacity-40"
+                      data-testid={`jobs-start-${job.id}`}
+                    >
+                      Start
+                    </button>
+                  ) : null}
+
+                  {job.status === 'InProgress' ? (
+                    <button
+                      type="button"
+                      onClick={() => onComplete(job)}
+                      disabled={isMutating}
+                      className="rounded bg-green-600 px-2 py-1 text-xs text-white disabled:opacity-40"
+                      data-testid={`jobs-complete-${job.id}`}
+                    >
+                      Complete
+                    </button>
+                  ) : null}
+
+                  {job.status === 'Draft' ||
+                  job.status === 'Scheduled' ||
+                  job.status === 'InProgress' ? (
+                    <button
+                      type="button"
+                      onClick={() => onCancel(job)}
+                      disabled={isMutating}
+                      className="rounded border border-red-300 px-2 py-1 text-xs text-red-700 disabled:opacity-40 dark:border-red-800 dark:text-red-400"
+                      data-testid={`jobs-cancel-${job.id}`}
+                    >
+                      Cancel
+                    </button>
+                  ) : null}
+                </div>
               </td>
             </tr>
           ))}

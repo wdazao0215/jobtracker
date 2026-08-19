@@ -13,9 +13,10 @@ export const metadata = {
 async function JobsListSection() {
   const container = getContainer();
 
-  const [page, customers] = await Promise.all([
+  const [page, customers, crew] = await Promise.all([
     container.searchJobs.execute({ organizationId: DEFAULT_ORGANIZATION_ID }),
     container.searchCustomers.execute(DEFAULT_ORGANIZATION_ID),
+    container.searchCrew.execute(DEFAULT_ORGANIZATION_ID),
   ]);
 
   return (
@@ -23,6 +24,7 @@ async function JobsListSection() {
       initialJobs={page.items}
       initialTotalCount={page.totalCount}
       customers={customers}
+      crew={crew}
     />
   );
 }

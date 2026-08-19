@@ -11,12 +11,20 @@ export interface SearchJobsParams {
   pageSize?: number;
 }
 
+export interface ScheduleJobInput {
+  scheduledDate: string;
+  assigneeId: string;
+}
+
 export interface JobsGateway {
   search(params: SearchJobsParams): Promise<PagedList<Job>>;
   create(
     input: CreateJobInput & { organizationId: string },
   ): Promise<{ id: string }>;
+  schedule(jobId: string, input: ScheduleJobInput): Promise<void>;
+  start(jobId: string): Promise<void>;
   complete(jobId: string): Promise<void>;
+  cancel(jobId: string, reason: string): Promise<void>;
 }
 
 export const jobsGateway: JobsGateway = {
@@ -45,7 +53,25 @@ export const jobsGateway: JobsGateway = {
     });
   },
 
+  async schedule(jobId, input) {
+    await httpRequest<void>(`/api/jobs/${jobId}/schedule`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async start(jobId) {
+    await httpRequest<void>(`/api/jobs/${jobId}/start`, { method: 'POST' });
+  },
+
   async complete(jobId) {
     await httpRequest<void>(`/api/jobs/${jobId}/complete`, { method: 'POST' });
+  },
+
+  async cancel(jobId, reason) {
+    await httpRequest<void>(`/api/jobs/${jobId}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
   },
 };

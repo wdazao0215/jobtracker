@@ -4,9 +4,9 @@
 set -euo pipefail
 
 # create-next-app no acepta directorio con archivos: se genera y se integra
-npx create-next-app@latest frontend \
+npx create-next-app@15.5.23 frontend \
   --typescript --eslint --app --src-dir --tailwind \
-  --import-alias "@/*" --use-npm --no-turbopack
+  --import-alias "@/*" --use-npm --yes --disable-git
 
 cd frontend
 
@@ -27,7 +27,7 @@ mkdir -p \
   $V/stores \
   src/shared/lib \
   src/core/di \
-  app/jobs \
+  src/app/jobs \
   e2e/pages
 
 # Barrels vacíos (se llenan en F6)
